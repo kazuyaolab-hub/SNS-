@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SNS管理">
+<title>SNS数値管理</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f5f5f3;--bg3:#ebebea;
+  --text:#1a1a1a;--text2:#6b6b6b;--text3:#999;
+  --border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.2);
+  --accent:#1a1a1a;
+  --ok:#3B6D11;--ok-bg:#EAF3DE;
+  --warn:#854F0B;--warn-bg:#FAEEDA;
+  --err:#A32D2D;--err-bg:#FCEBEB;
+  --info:#185FA5;--info-bg:#E6F1FB;
+  --r:8px;--rl:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;--text:#f5f5f7;--text2:#ababab;--text3:#6e6e73;--border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2);--accent:#f5f5f7;}
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:80px}
+.topbar{position:sticky;top:0;background:var(--bg);border-bottom:0.5px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;z-index:100}
+.topbar h1{font-size:17px;font-weight:600}
+.pills{display:flex;gap:6px}
+.pill{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.pill-ok{background:var(--ok-bg);color:var(--ok)}
+.pill-ng{background:var(--warn-bg);color:var(--warn)}
+.tabbar{display:flex;border-bottom:0.5px solid var(--border);padding:0 16px}
+.tab{padding:10px 14px;font-size:13px;font-weight:500;color:var(--text2);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.on{color:var(--text);border-bottom-color:var(--text)}
+.page{display:none;padding:16px}
+.page.on{display:block}
+.surface{background:var(--bg2);border-radius:var(--rl);padding:14px;margin-bottom:12px}
+label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px}
+input,textarea{width:100%;padding:10px 12px;font-size:14px;border:0.5px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);outline:none;-webkit-appearance:none;font-family:inherit}
+input:focus,textarea:focus{border-color:var(--accent)}
+.btn{padding:10px 16px;font-size:14px;font-weight:500;border-radius:var(--r);cursor:pointer;border:0.5px solid var(--border2);background:none;color:var(--text)}
+.btn-p{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn-sm{padding:7px 12px;font-size:13px}
+.btn-block{width:100%}
+.btn-d{border-color:var(--err);color:var(--err)}
+.row{display:flex;gap:8px;align-items:flex-start}
+.row input{flex:1}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ptabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.ptab{padding:6px 14px;font-size:13px;border-radius:20px;border:0.5px solid var(--border2);background:none;color:var(--text2);cursor:pointer;font-weight:500}
+.ptab.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.errmsg{font-size:12px;color:var(--err);margin-top:6px;min-height:18px}
+.loadmsg{font-size:12px;color:var(--text2);margin-top:6px;display:none}
+.badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500;white-space:nowrap}
+.b-ytl{background:#FFF0F0;color:#A32D2D}
+.b-yts{background:#FFF6E0;color:#854F0B}
+.b-tt{background:#f0f0f0;color:#444}
+.vcard{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:10px}
+.vtop{display:flex;gap:12px;margin-bottom:10px}
+.thumb{border-radius:6px;object-fit:cover;background:var(--bg3);flex-shrink:0}
+.tw{width:96px;height:54px}
+.ts{width:30px;height:54px}
+.vinfo{flex:1;min-width:0}
+.vtitle{font-size:14px;font-weight:500;margin-bottom:4px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.vdate{font-size:11px;color:var(--text3)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.metric{background:var(--bg2);border-radius:var(--r);padding:8px;text-align:center}
+.mval{font-size:15px;font-weight:600}
+.mlbl{font-size:10px;color:var(--text2);margin-top:1px}
+.eng-hi{color:var(--ok)}
+.eng-md{color:var(--warn)}
+.eng-lo{color:var(--err)}
+.vbtns{display:flex;gap:6px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--bg2);border-radius:var(--r);padding:14px}
+.stat-lbl{font-size:12px;color:var(--text2);margin-bottom:4px}
+.stat-val{font-size:24px;font-weight:600}
+.chart-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--rl);padding:16px;margin-bottom:12px}
+.chart-ttl{font-size:13px;font-weight:500;margin-bottom:14px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:120px}
+.bwrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bar{width:100%;border-radius:4px 4px 0 0}
+.blbl{font-size:10px;color:var(--text2);text-align:center;line-height:1.3}
+.bval{font-size:11px;color:var(--text2)}
+.rcard{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--rl);padding:16px;margin-bottom:12px}
+.rttl{font-size:14px;font-weight:500;margin-bottom:14px}
+.ritem{padding:12px 0;border-bottom:0.5px solid var(--border);font-size:13px;color:var(--text2);line-height:1.6}
+.ritem:last-child{border-bottom:none}
+.rtag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;margin-right:6px;background:var(--info-bg);color:var(--info)}
+.rtag-ok{background:var(--ok-bg);color:var(--ok)}
+.rtag-w{background:var(--warn-bg);color:var(--warn)}
+.empty{text-align:center;padding:40px 16px;color:var(--text2);font-size:14px}
+.sectitle{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px;letter-spacing:0.5px;text-transform:uppercase}
+.engbar{height:4px;background:var(--bg3);border-radius:2px;margin-top:4px}
+.engfill{height:4px;background:var(--info);border-radius:2px}
+.rank-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border)}
+.rank-item:last-child{border-bottom:none}
+.rank-num{font-size:13px;font-weight:600;color:var(--text2);width:16px}
+.rank-info{flex:1;min-width:0}
+.rank-title{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.rank-eng{font-size:13px;font-weight:600;color:var(--info);width:40px;text-align:right}
+.ai-result{background:var(--bg2);border-radius:var(--r);padding:14px;margin-top:10px;font-size:13px;line-height:1.7;color:var(--text);white-space:pre-wrap;display:none}
+.ai-loading{font-size:13px;color:var(--text2);padding:14px;text-align:center;display:none}
+.gemini-badge{background:#E8F0FE;color:#1967D2;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>SNS管理</h1>
+  <div class="pills">
+    <span class="pill pill-ng" id="yt-pill">YouTube未設定</span>
+    <span class="pill pill-ng" id="gem-pill">Gemini未設定</span>
+  </div>
+</div>
+
+<div class="tabbar">
+  <button class="tab on" data-tab="videos">動画</button>
+  <button class="tab" data-tab="trends">トレンド</button>
+  <button class="tab" data-tab="analysis">分析</button>
+  <button class="tab" data-tab="settings">設定</button>
+</div>
+
+<div class="page on" id="page-videos">
+  <div class="surface">
+    <div class="ptabs">
+      <button class="ptab on" data-platform="youtube_long">YouTube 長編</button>
+      <button class="ptab" data-platform="youtube_short">YouTube ショート</button>
+      <button class="ptab" data-platform="tiktok">TikTok</button>
+    </div>
+    <div id="yt-section">
+      <label>YouTube URLを貼り付け</label>
+      <div class="row">
+        <input type="url" id="yt-url" placeholder="https://youtube.com/watch?v=...">
+        <button class="btn btn-p btn-sm" id="yt-btn">取得</button>
+      </div>
+      <div class="errmsg" id="yt-err"></div>
+      <div class="loadmsg" id="yt-load">取得中...</div>
+    </div>
+    <div id="tt-section" style="display:none">
+      <label>TikTok URL（任意）</label>
+      <input type="url" id="tt-url" placeholder="https://tiktok.com/@..." style="margin-bottom:10px">
+      <div class="g3" style="margin-bottom:10px">
+        <div><label>タイトル</label><input type="text" id="tt-title" placeholder="動画タイトル"></div>
+        <div><label>再生数</label><input type="number" id="tt-views" placeholder="10000"></div>
+        <div><label>いいね</label><input type="number" id="tt-likes" placeholder="500"></div>
+        <div><label>コメント</label><input type="number" id="tt-comments" placeholder="30"></div>
+        <div><label>シェア</label><input type="number" id="tt-shares" placeholder="20"></div>
+        <div><label>保存数</label><input type="number" id="tt-saves" placeholder="50"></div>
+      </div>
+      <button class="btn btn-p btn-sm" id="tt-btn">登録</button>
+    </div>
+  </div>
+  <div id="video-list"></div>
+  <div class="empty" id="empty-msg">動画を追加してください</div>
+</div>
+
+<div class="page" id="page-trends">
+  <div class="stats">
+    <div class="stat"><div class="stat-lbl">総動画数</div><div class="stat-val" id="st-total">0</div></div>
+    <div class="stat"><div class="stat-lbl">総再生数</div><div class="stat-val" id="st-views">0</div></div>
+    <div class="stat"><div class="stat-lbl">平均ENG率</div><div class="stat-val" id="st-eng">0%</div></div>
+    <div class="stat"><div class="stat-lbl">最高再生数</div><div class="stat-val" id="st-top">0</div></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-ttl">プラットフォーム別 平均再生数</div>
+    <div class="bars" id="bars"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-ttl">ENG率 TOP5</div>
+    <div id="eng-rank"></div>
+  </div>
+</div>
+
+<div class="page" id="page-analysis">
+  <div class="rcard">
+    <div class="rttl">クイック分析</div>
+    <div id="report"></div>
+  </div>
+  <div class="rcard">
+    <div class="rttl" style="display:flex;align-items:center;gap:8px">Gemini AI分析 <span class="gemini-badge">Gemini</span></div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:12px">ショート動画全体をGeminiが分析して、サムネ・タイトル・内容の改善案を出します</div>
+    <button class="btn btn-p btn-block" id="gemini-all-btn">全動画を分析する</button>
+    <div class="ai-loading" id="ai-loading">Geminiが分析中...</div>
+    <div class="ai-result" id="ai-result"></div>
+  </div>
+</div>
+
+<div class="page" id="page-settings">
+  <div class="sectitle">YouTube API</div>
+  <div class="surface">
+    <label>YouTube Data API キー</label>
+    <div class="row" style="margin-bottom:8px">
+      <input type="password" id="yt-key-input" placeholder="AIza...">
+      <button class="btn btn-p btn-sm" id="yt-key-btn">保存</button>
+    </div>
+    <div style="font-size:12px;color:var(--text2)">キーはこのブラウザにのみ保存されます</div>
+  </div>
+  <div class="sectitle" style="margin-top:8px">Gemini API</div>
+  <div class="surface">
+    <label>Gemini API キー</label>
+    <div class="row" style="margin-bottom:8px">
+      <input type="password" id="gem-key-input" placeholder="AIza...">
+      <button class="btn btn-p btn-sm" id="gem-key-btn">保存</button>
+    </div>
+    <div style="font-size:12px;color:var(--text2)">キーはこのブラウザにのみ保存されます</div>
+  </div>
+  <div class="sectitle" style="margin-top:8px">データ</div>
+  <div class="surface">
+    <div style="font-size:13px;color:var(--text2);margin-bottom:10px" id="data-info">登録動画: 0本</div>
+    <button class="btn btn-d btn-sm" id="clear-btn">全データを削除</button>
+  </div>
+</div>
+
+<script>
+var ytKey = '';
+var gemKey = '';
+var videos = [];
+var platform = 'youtube_long';
+
+function load() {
+  try { ytKey = localStorage.getItem('yt_key') || ''; } catch(e){}
+  try { gemKey = localStorage.getItem('gem_key') || ''; } catch(e){}
+  try { videos = JSON.parse(localStorage.getItem('sns_vids') || '[]'); } catch(e){ videos=[]; }
+  updatePills();
+  renderVideos();
+}
+
+function save() {
+  try { localStorage.setItem('sns_vids', JSON.stringify(videos)); } catch(e){}
+}
+
+function updatePills() {
+  var yp = document.getElementById('yt-pill');
+  var gp = document.getElementById('gem-pill');
+  if (ytKey) { yp.textContent = 'YouTube接続済み'; yp.className = 'pill pill-ok'; }
+  else { yp.textContent = 'YouTube未設定'; yp.className = 'pill pill-ng'; }
+  if (gemKey) { gp.textContent = 'Gemini接続済み'; gp.className = 'pill pill-ok'; }
+  else { gp.textContent = 'Gemini未設定'; gp.className = 'pill pill-ng'; }
+  var di = document.getElementById('data-info');
+  if (di) di.textContent = '登録動画: ' + videos.length + '本';
+}
+
+function fmt(n) {
+  if (n >= 10000) return (n/10000).toFixed(1) + '万';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'k';
+  return String(Math.round(n));
+}
+function ec(r) { return r >= 5 ? 'eng-hi' : r >= 2 ? 'eng-md' : 'eng-lo'; }
+function pl(p) { return p==='youtube_long'?'YouTube 長編':p==='youtube_short'?'YouTube ショート':'TikTok'; }
+function pb(p) { return p==='youtube_long'?'b-ytl':p==='youtube_short'?'b-yts':'b-tt'; }
+function isS(p) { return p==='youtube_short'||p==='tiktok'; }
+
+function extractId(url) {
+  var pats = [/[?&]v=([^&]+)/, /youtu\.be\/([^?]+)/, /shorts\/([^?&#]+)/];
+  for (var i=0;i<pats.length;i++){var m=url.match(pats[i]);if(m)return m[1];}
+  return null;
+}
+
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    var name = this.dataset.tab;
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+    document.querySelectorAll('.page').forEach(function(x){x.classList.remove('on');});
+    this.classList.add('on');
+    document.getElementById('page-'+name).classList.add('on');
+    if (name==='trends') renderTrends();
+    if (name==='analysis') renderAnalysis();
+    if (name==='settings') updatePills();
+  });
+});
+
+document.querySelectorAll('.ptab').forEach(function(t){
+  t.addEventListener('click', function(){
+    platform = this.dataset.platform;
+    document.querySelectorAll('.ptab').forEach(function(x){x.classList.remove('on');});
+    this.classList.add('on');
+    document.getElementById('yt-section').style.display = platform!=='tiktok'?'block':'none';
+    document.getElementById('tt-section').style.display = platform==='tiktok'?'block':'none';
+  });
+});
+
+document.getElementById('yt-key-btn').addEventListener('click', function(){
+  var v = document.getElementById('yt-key-input').value.trim();
+  if (!v) { alert('APIキーを入力してください'); return; }
+  ytKey = v;
+  try { localStorage.setItem('yt_key', ytKey); } catch(e){}
+  document.getElementById('yt-key-input').value = '';
+  updatePills();
+  alert('YouTube APIキーを保存しました');
+});
+
+document.getElementById('gem-key-btn').addEventListener('click', function(){
+  var v = document.getElementById('gem-key-input').value.trim();
+  if (!v) { alert('APIキーを入力してください'); return; }
+  gemKey = v;
+  try { localStorage.setItem('gem_key', gemKey); } catch(e){}
+  document.getElementById('gem-key-input').value = '';
+  updatePills();
+  alert('Gemini APIキーを保存しました');
+});
+
+document.getElementById('clear-btn').addEventListener('click', function(){
+  if (!confirm('全データを削除しますか？')) return;
+  videos = [];
+  save();
+  renderVideos();
+  updatePills();
+});
+
+document.getElementById('yt-btn').addEventListener('click', async function(){
+  var url = document.getElementById('yt-url').value.trim();
+  var errEl = document.getElementById('yt-err');
+  var loadEl = document.getElementById('yt-load');
+  errEl.textContent = '';
+  if (!url) { errEl.textContent = 'URLを入力してください'; return; }
+  var vid = extractId(url);
+  if (!vid) { errEl.textContent = '正しいYouTube URLを入力してください'; return; }
+  if (!ytKey) { errEl.textContent = '設定タブでYouTube APIキーを登録してください'; return; }
+  loadEl.style.display = 'block';
+  try {
+    var res = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id='+vid+'&key='+ytKey);
+    var data = await res.json();
+    if (data.error) { errEl.textContent = 'APIエラー: '+data.error.message; loadEl.style.display='none'; return; }
+    if (!data.items||data.items.length===0) { errEl.textContent = '動画が見つかりません'; loadEl.style.display='none'; return; }
+    var item = data.items[0];
+    var s = item.statistics; var sn = item.snippet;
+    var views = parseInt(s.viewCount||0);
+    var likes = parseInt(s.likeCount||0);
+    var comments = parseInt(s.commentCount||0);
+    var eng = views>0 ? +((likes+comments)/views*100).toFixed(1) : 0;
+    var short = platform==='youtube_short';
+    var thumb = short ? (sn.thumbnails&&sn.thumbnails.high?sn.thumbnails.high.url:'') : (sn.thumbnails&&sn.thumbnails.medium?sn.thumbnails.medium.url:'');
+    videos.unshift({id:Date.now(),platform:platform,title:sn.title,url:url,videoId:vid,views:views,likes:likes,comments:comments,eng:eng,thumb:thumb,date:sn.publishedAt?sn.publishedAt.slice(0,10):new Date().toISOString().slice(0,10),channel:sn.channelTitle||''});
+    save();
+    document.getElementById('yt-url').value='';
+    renderVideos();
+  } catch(e) { errEl.textContent = 'エラーが発生しました: '+e.message; }
+  loadEl.style.display='none';
+});
+
+document.getElementById('tt-btn').addEventListener('click', function(){
+  var title = document.getElementById('tt-title').value.trim()||'TikTok動画';
+  var views = parseInt(document.getElementById('tt-views').value)||0;
+  var likes = parseInt(document.getElementById('tt-likes').value)||0;
+  var comments = parseInt(document.getElementById('tt-comments').value)||0;
+  var shares = parseInt(document.getElementById('tt-shares').value)||0;
+  var saves = parseInt(document.getElementById('tt-saves').value)||0;
+  var eng = views>0 ? +((likes+comments+shares+saves)/views*100).toFixed(1) : 0;
+  videos.unshift({id:Date.now(),platform:'tiktok',title:title,url:document.getElementById('tt-url').value,views:views,likes:likes,comments:comments,shares:shares,saves:saves,eng:eng,thumb:'',date:new Date().toISOString().slice(0,10)});
+  save();
+  ['tt-title','tt-views','tt-likes','tt-comments','tt-shares','tt-saves','tt-url'].forEach(function(id){document.getElementById(id).value='';});
+  renderVideos();
+});
+
+document.getElementById('gemini-all-btn').addEventListener('click', async function(){
+  if (videos.length===0){alert('動画を追加してください');return;}
+  if (!gemKey){alert('設定タブでGemini APIキーを登録してください');return;}
+  var shorts = videos.filter(function(v){return v.platform!=='youtube_long';});
+  var list = (shorts.length>0?shorts:videos).slice(0,10);
+  var dataStr = list.map(function(v){
+    return '【'+pl(v.platform)+'】'+v.title+'\n再生数:'+v.views.toLocaleString()+' いいね:'+v.likes.toLocaleString()+' ENG率:'+v.eng+'%'+
+    (v.shares!==undefined?' シェア:'+v.shares:'')+(v.saves!==undefined?' 保存:'+v.saves:'');
+  }).join('\n\n');
+  var prompt = '以下のショート動画データを分析してください。\n\n各動画について：\n1. サムネイルの改善案\n2. タイトルの改善案\n3. 内容・構成の改善案\n\nまた全体的なアカウント改善策も提案してください。\n\n【データ】\n'+dataStr;
+  var loadEl = document.getElementById('ai-loading');
+  var resultEl = document.getElementById('ai-result');
+  loadEl.style.display='block';
+  resultEl.style.display='none';
+  resultEl.textContent='';
+  try {
+    var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+gemKey, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+    });
+    var data = await res.json();
+    if (data.error){resultEl.textContent='エラー: '+data.error.message;resultEl.style.display='block';loadEl.style.display='none';return;}
+    var text = data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]?data.candidates[0].content.parts[0].text:'分析結果を取得できませんでした';
+    resultEl.textContent=text;
+    resultEl.style.display='block';
+  } catch(e){resultEl.textContent='エラーが発生しました: '+e.message;resultEl.style.display='block';}
+  loadEl.style.display='none';
+});
+
+function renderVideos() {
+  var list = document.getElementById('video-list');
+  var empty = document.getElementById('empty-msg');
+  if (videos.length===0){list.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  list.innerHTML = videos.map(function(v){
+    return '<div class="vcard">'+
+      '<div class="vtop">'+
+      (v.thumb?'<img src="'+v.thumb+'" class="thumb '+(isS(v.platform)?'ts':'tw')+'" alt="">':'<div class="thumb '+(isS(v.platform)?'ts':'tw')+'"></div>')+
+      '<div class="vinfo">'+
+      '<div class="vtitle">'+escHtml(v.title)+'</div>'+
+      '<div class="vmeta"><span class="badge '+pb(v.platform)+'">'+pl(v.platform)+'</span><span class="vdate">'+v.date+'</span>'+(v.channel?'<span class="vdate">'+escHtml(v.channel)+'</span>':'')+'</div>'+
+      '</div></div>'+
+      '<div class="metrics">'+
+      '<div class="metric"><div class="mval">'+fmt(v.views)+'</div><div class="mlbl">再生数</div></div>'+
+      '<div class="metric"><div class="mval">'+fmt(v.likes)+'</div><div class="mlbl">いいね</div></div>'+
+      '<div class="metric"><div class="mval '+ec(v.eng)+'">'+v.eng+'%</div><div class="mlbl">ENG率</div></div>'+
+      '<div class="metric"><div class="mval">'+fmt(v.comments)+'</div><div class="mlbl">コメント</div></div>'+
+      (v.shares!==undefined?'<div class="metric"><div class="mval">'+fmt(v.shares)+'</div><div class="mlbl">シェア</div></div>':'')+
+      (v.saves!==undefined?'<div class="metric"><div class="mval">'+fmt(v.saves)+'</div><div class="mlbl">保存</div></div>':'')+
+      '</div>'+
+      '<div class="vbtns">'+
+      '<button class="btn btn-sm gemini-one" data-id="'+v.id+'">Gemini分析 ↗</button>'+
+      '<button class="btn btn-sm btn-d del-btn" data-id="'+v.id+'">削除</button>'+
+      '</div>'+
+      '<div class="ai-loading" id="ai-load-'+v.id+'">Geminiが分析中...</div>'+
+      '<div class="ai-result" id="ai-res-'+v.id+'"></div>'+
+      '</div>';
+  }).join('');
+
+  list.querySelectorAll('.gemini-one').forEach(function(btn){
+    btn.addEventListener('click', async function(){
+      var id = parseInt(this.dataset.id);
+      var v = videos.find(function(x){return x.id===id;});
+      if(!v)return;
+      if(!gemKey){alert('設定タブでGemini APIキーを登録してください');return;}
+      var loadEl = document.getElementById('ai-load-'+id);
+      var resultEl = document.getElementById('ai-res-'+id);
+      loadEl.style.display='block';
+      resultEl.style.display='none';
+      var prompt = '以下の動画データを分析してください。\n\nタイトル: '+v.title+'\nプラットフォーム: '+pl(v.platform)+'\n再生数: '+v.views.toLocaleString()+'\nいいね: '+v.likes.toLocaleString()+'\nENG率: '+v.eng+'%\nコメント: '+v.comments.toLocaleString()+(v.shares!==undefined?'\nシェア: '+v.shares:'')+(v.saves!==undefined?'\n保存: '+v.saves:'')+'\n\n以下の観点で具体的な改善案を提案してください：\n1. サムネイルの改善案\n2. タイトルの改善案（具体的な修正例も）\n3. 内容・構成の改善案\n4. 次回投稿への提案';
+      try {
+        var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+gemKey,{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+        });
+        var data = await res.json();
+        if(data.error){resultEl.textContent='エラー: '+data.error.message;resultEl.style.display='block';loadEl.style.display='none';return;}
+        var text = data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]?data.candidates[0].content.parts[0].text:'取得できませんでした';
+        resultEl.textContent=text;
+        resultEl.style.display='block';
+      } catch(e){resultEl.textContent='エラー: '+e.message;resultEl.style.display='block';}
+      loadEl.style.display='none';
+    });
+  });
+
+  list.querySelectorAll('.del-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(!confirm('削除しますか？'))return;
+      var id = parseInt(this.dataset.id);
+      videos = videos.filter(function(x){return x.id!==id;});
+      save();
+      renderVideos();
+    });
+  });
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function renderTrends() {
+  var total = videos.length;
+  var totalViews = videos.reduce(function(s,v){return s+v.views;},0);
+  var avgEng = total ? +(videos.reduce(function(s,v){return s+v.eng;},0)/total).toFixed(1) : 0;
+  var topViews = total ? Math.max.apply(null,videos.map(function(v){return v.views;})) : 0;
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-views').textContent = fmt(totalViews);
+  document.getElementById('st-eng').textContent = avgEng+'%';
+  document.getElementById('st-top').textContent = fmt(topViews);
+  var pls = ['youtube_long','youtube_short','tiktok'];
+  var lbls = ['YT長編','YTショート','TikTok'];
+  var cols = ['#E24B4A','#EF9F27','#444'];
+  var avgs = pls.map(function(p){
+    var pvs = videos.filter(function(v){return v.platform===p;});
+    return pvs.length ? Math.round(pvs.reduce(function(s,v){return s+v.views;},0)/pvs.length) : 0;
+  });
+  var mx = Math.max.apply(null,avgs.concat([1]));
+  document.getElementById('bars').innerHTML = avgs.map(function(avg,i){
+    return '<div class="bwrap"><div class="bval">'+(avg>0?fmt(avg):'-')+'</div><div class="bar" style="height:'+Math.round(avg/mx*100)+'%;background:'+cols[i]+';min-height:'+(avg>0?'4px':'0')+'"></div><div class="blbl">'+lbls[i]+'</div></div>';
+  }).join('');
+  var top5 = videos.slice().sort(function(a,b){return b.eng-a.eng;}).slice(0,5);
+  var mxe = top5.length ? top5[0].eng : 1;
+  document.getElementById('eng-rank').innerHTML = top5.length===0 ? '<div class="empty" style="padding:20px">データなし</div>' :
+    top5.map(function(v,i){
+      return '<div class="rank-item"><span class="rank-num">'+(i+1)+'</span><div class="rank-info"><div class="rank-title">'+escHtml(v.title)+'</div><div class="engbar"><div class="engfill" style="width:'+Math.round(v.eng/mxe*100)+'%"></div></div></div><span class="rank-eng">'+v.eng+'%</span></div>';
+    }).join('');
+}
+
+function renderAnalysis() {
+  var el = document.getElementById('report');
+  if (videos.length===0){el.innerHTML='<div class="empty">動画を追加すると分析が表示されます</div>';return;}
+  var shorts = videos.filter(function(v){return v.platform!=='youtube_long';});
+  var topEng = videos.slice().sort(function(a,b){return b.eng-a.eng;})[0];
+  var topViews = videos.slice().sort(function(a,b){return b.views-a.views;})[0];
+  var avgEng = +(videos.reduce(function(s,v){return s+v.eng;},0)/videos.length).toFixed(1);
+  var lowEng = videos.filter(function(v){return v.eng<2;});
+  var html = '';
+  html += '<div class="ritem"><span class="rtag rtag-ok">トップ動画</span>「'+escHtml(topViews.title)+'」が最多再生 '+fmt(topViews.views)+'。このタイトル構造を参考にしてください。</div>';
+  html += '<div class="ritem"><span class="rtag rtag-ok">高ENG</span>「'+escHtml(topEng.title)+'」のENG率 '+topEng.eng+'% が最高。このフォーマットを軸に展開してください。</div>';
+  if (lowEng.length>0) html += '<div class="ritem"><span class="rtag rtag-w">要改善</span>'+lowEng.length+'本のENG率が2%未満。サムネとタイトルの見直しが最優先です。</div>';
+  if (shorts.length>0) {
+    var sa = +(shorts.reduce(function(s,v){return s+v.eng;},0)/shorts.length).toFixed(1);
+    html += '<div class="ritem"><span class="rtag">ショート</span>ショート平均ENG率 '+sa+'%。'+(sa>avgEng?'全体平均より高く好調です。':'全体平均を下回っています。冒頭3秒の強化を検討してください。')+'</div>';
+  }
+  el.innerHTML = html;
+}
+
+load();
+</script>
+</body>
+</html>
